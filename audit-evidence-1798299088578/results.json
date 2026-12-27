@@ -1,0 +1,151 @@
+{
+  "runId": "1798299088578",
+  "environment": {
+    "browser": "Microsoft Edge (Playwright, headless)",
+    "contextsRequested": 6,
+    "mongo": "connected"
+  },
+  "tests": {
+    "sixAuthenticatedClients": {
+      "status": "passed",
+      "contexts": 6,
+      "uniqueAccounts": 6,
+      "roles": [
+        "owner",
+        "editor",
+        "editor",
+        "commenter",
+        "viewer",
+        "viewer"
+      ],
+      "allClientsSawAllNames": true
+    },
+    "concurrentEditingAndPresence": {
+      "status": "passed",
+      "simultaneousCreations": 3,
+      "concurrentSameObjectTextValue": "Editor concurrent editOwner concurrent edit",
+      "concurrentMoveAndResize": {
+        "before": {
+          "left": 250,
+          "top": 430,
+          "width": 180,
+          "height": 130
+        },
+        "after": {
+          "left": 308,
+          "top": 472,
+          "width": 228,
+          "height": 164
+        }
+      },
+      "liveCursorNameObserved": "Audit User 1"
+    },
+    "undoRedo": {
+      "status": "passed",
+      "undoAndRedoSynchronized": true
+    },
+    "offlineReconnect": {
+      "status": "passed",
+      "offlineEditMerged": true
+    },
+    "commentMentionNotification": {
+      "status": "passed",
+      "commenterRole": "commenter",
+      "mentionHighlighted": true,
+      "viewerReceivedUnreadMention": true
+    },
+    "exports": {
+      "status": "passed",
+      "files": [
+        "comment-mention-notification.png",
+        "editable-board.svg",
+        "landscape-board.pdf",
+        "portrait-board.pdf",
+        "six-clients-joined.png",
+        "transparent-background.png",
+        "white-background.png"
+      ],
+      "whitePixel": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "transparentPixel": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "landscapePage": [
+        841.89,
+        595.28
+      ],
+      "portraitPage": [
+        595.28,
+        841.89
+      ]
+    },
+    "voiceReviewAndConfirmation": {
+      "status": "passed",
+      "speechRecognitionApiAvailable": true,
+      "transcriptEditedBeforeConfirmation": true,
+      "notesCreatedOnlyAfterConfirm": true,
+      "liveSpeechCapture": "skipped: no physical/furnished speech input was supplied"
+    },
+    "sixClientFinalConvergence": {
+      "status": "passed",
+      "clients": 6,
+      "visibleObjectsPerClient": [
+        7,
+        7,
+        7,
+        7,
+        7,
+        7
+      ],
+      "uniqueVisibleTexts": 7,
+      "allBrowserStatesEqual": true
+    },
+    "browserPerformance": {
+      "status": "passed",
+      "objectCount": 2000,
+      "seedDurationMs": 358,
+      "boardInteractiveMs": 656,
+      "navigationTiming": {
+        "domContentLoadedMs": 262,
+        "loadEventMs": 263
+      },
+      "visibleRenderedObjects": 42,
+      "memory": {
+        "usedHeapBytes": 135569803,
+        "totalHeapBytes": 187360579
+      },
+      "objectSelectionLatencyMs": 36,
+      "crossClientEditLatencyMs": 135,
+      "panZoom": "not available: no pan/zoom controls or canvas wheel transform"
+    }
+  },
+  "skipped": [
+    {
+      "test": "AI clustering/diagram/summary/critique against a live provider",
+      "reason": "AI_API_KEY is not configured; no provider was called."
+    },
+    {
+      "test": "AI-generated changes, progress, and undo/redo across six clients",
+      "reason": "Requires a configured live provider; no fake AI output was substituted."
+    },
+    {
+      "test": "Redis two-instance CRDT, cursor, lock, and restart tests",
+      "reason": "Docker Desktop service cannot be opened, redis-server is absent, and port 6379 is closed."
+    },
+    {
+      "test": "Live speech-to-text capture",
+      "reason": "No physical or furnished audio input was supplied; transcript review/confirmation was tested separately."
+    }
+  ],
+  "browserDiagnostics": {
+    "pageErrors": 0,
+    "consoleErrors": 6
+  }
+}

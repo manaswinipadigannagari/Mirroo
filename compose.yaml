@@ -1,0 +1,121 @@
+x-backend-environment: &backend-environment
+  NODE_ENV: production
+  PORT: "4000"
+  FRONTEND_URL: ${PUBLIC_APP_URL:?Set PUBLIC_APP_URL in the root .env file}
+  APP_URL: ${PUBLIC_APP_URL:?Set PUBLIC_APP_URL in the root .env file}
+  MONGODB_URI: mongodb://${MONGO_APP_USERNAME:-mirro-app}:${MONGO_APP_PASSWORD:?Set MONGO_APP_PASSWORD}@mongodb:27017/mirro?authSource=mirro
+  REDIS_URL: redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379
+  AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?Set AUTH_JWT_SECRET in the root .env file}
+  AUTH_COOKIE_NAME: ${AUTH_COOKIE_NAME:-mirro_session}
+  TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+  EVAL_API_ENABLED: ${EVAL_API_ENABLED:-false}
+  SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST for production password reset}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_USER: ${SMTP_USER:?Set SMTP_USER for production password reset}
+  SMTP_PASS: ${SMTP_PASS:?Set SMTP_PASS for production password reset}
+  SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM for production password reset}
+  AI_API_KEY: ${AI_API_KEY:-}
+  AI_PROVIDER: ${AI_PROVIDER:-openai-compatible}
+  AI_API_URL: ${AI_API_URL:-https://api.openai.com/v1/chat/completions}
+  AI_MODEL: ${AI_MODEL:-gpt-4o-mini}
+  AI_TIMEOUT_MS: ${AI_TIMEOUT_MS:-45000}
+
+services:
+  mongodb:
+    image: mongo:8.0
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:?Set MONGO_ROOT_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD}
+      MONGO_APP_USERNAME: ${MONGO_APP_USERNAME:-mirro-app}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?Set MONGO_APP_PASSWORD}
+    volumes:
+      - mongo_data:/data/db
+      - ./mongo-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging: &bounded-logs
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$${REDIS_PASSWORD}\""]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$${REDIS_PASSWORD}\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *bounded-logs
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *backend-environment
+      AI_WORKER_ENABLED: "false"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging: *bounded-logs
+
+  ai-worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["node", "backend/dist/worker.js"]
+    restart: unless-stopped
+    environment:
+      <<: *backend-environment
+      AI_WORKER_ENABLED: "true"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    logging: *bounded-logs
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL-}
+        VITE_SOCKET_URL: ${VITE_SOCKET_URL-}
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    logging: *bounded-logs
+
+volumes:
+  mongo_data:
+  redis_data:
